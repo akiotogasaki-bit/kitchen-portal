@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<meta name="description" content="お江戸弁当 キッチンポータル - 仕入記録">
+<title>仕入記録 | お江戸弁当</title>
+<script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
+    background: #f4f5f7;
+    color: #2c3e50;
+    font-size: 16px;
+    line-height: 1.5;
+    padding-bottom: 80px;
+  }
+
+  /* ===== ヘッダー ===== */
+  header {
+    background: #2c3e50;
+    color: #fff;
+    padding: 12px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+  header h1 {
+    margin: 0;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  header .user {
+    font-size: 13px;
+    font-weight: normal;
+    opacity: 0.85;
+  }
+
+  /* ===== 共通カード ===== */
+  .card {
+    background: #fff;
+    margin: 12px;
+    border-radius: 10px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 12px 16px;
+    background: #f7f9fb;
+    border-bottom: 1px solid #e5e9ee;
+    font-weight: 600;
+    font-size: 15px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card-body {
+    padding: 16px;
+  }
+
+  /* ===== フォーム ===== */
+  .field {
+    margin-bottom: 14px;
+  }
+  .field label {
+    display: block;
+    font-size: 13px;
+    color: #5a6c7d;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 12px;
+    font-size: 16px;
+    border: 1.5px solid #d5dbe1;
+    border-radius: 8px;
+    background: #fff;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+  .field input:focus, .field select:focus {
+    outline: none;
+    border-color: #4a90e2;
+    box-shadow: 0 0 0 3px rgba(74,144,226,0.15);
+  }
+  .field select {
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path fill='%235a6c7d' d='M6 8L0 0h12z'/></svg>");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 36px;
+  }
+  .field input[type="number"] {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== ボタン ===== */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    font-size: 16px;
+    font-weight: 600;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn-primary {
+    background: #4a90e2;
+    color: #fff;
+  }
+  .btn-primary:active { background: #3578c5; }
+  .btn-primary:disabled { background: #b0c4dc; cursor: not-allowed; }
+  .btn-secondary {
+    background: #e9eef3;
+    color: #5a6c7d;
+  }
+  .btn-secondary:active { background: #d5dbe1; }
+  .btn-danger {
+    background: #fff;
+    color: #e74c3c;
+    border: 1.5px solid #e74c3c;
+    padding: 6px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    width: auto;
+  }
+  .btn-danger:active { background: #fdebe9; }
+  .btn-small {
+    width: auto;
+    padding: 8px 14px;
+    font-size: 14px;
+  }
+
+  /* ===== メッセージ ===== */
+  .msg {
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    margin-top: 12px;
+    display: none;
+  }
+  .msg.show { display: block; }
+  .msg.success { background: #e7f5e7; color: #2e7d32; border: 1px solid #c5e1c5; }
+  .msg.error { background: #fdebe9; color: #c0392b; border: 1px solid #f5c6c0; }
+
+  /* ===== 入力一覧 ===== */
+  .entry {
+    display: flex;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .entry:last-child { border-bottom: none; }
+  .entry-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .entry-vendor {
+    font-weight: 600;
+    font-size: 15px;
+    color: #2c3e50;
+  }
+  .entry-meta {
+    font-size: 12px;
+    color: #95a3b3;
+    margin-top: 2px;
+  }
+  .entry-amount {
+    font-size: 16px;
+    font-weight: 600;
+    color: #2c3e50;
+    font-variant-numeric: tabular-nums;
+    margin-right: 12px;
+  }
+  .entry-empty {
+    text-align: center;
+    color: #95a3b3;
+    padding: 24px 0;
+    font-size: 14px;
+  }
+
+  /* ===== 合計 ===== */
+  .total-bar {
+    background: linear-gradient(135deg, #4a90e2, #357abd);
+    color: #fff;
+    padding: 14px 16px;
+    border-radius: 10px;
+    margin: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(74,144,226,0.25);
+  }
+  .total-bar .label {
+    font-size: 14px;
+    opacity: 0.95;
+  }
+  .total-bar .amount {
+    font-size: 22px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== 業者マスタ ===== */
+  .vendor-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f2f5;
+  }
+  .vendor-row:last-child { border-bottom: none; }
+  .vendor-row.inactive .vendor-name {
+    color: #95a3b3;
+    text-decoration: line-through;
+  }
+  .vendor-name { font-size: 15px; }
+  .add-vendor-form {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .add-vendor-form input {
+    flex: 1;
+    padding: 10px;
+    font-size: 15px;
+    border: 1.5px solid #d5dbe1;
+    border-radius: 8px;
+  }
+  .add-vendor-form button {
+    padding: 0 16px;
+    background: #4a90e2;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ===== トグル（折りたたみ） ===== */
+  .toggle-btn {
+    background: none;
+    border: none;
+    color: #4a90e2;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 4px 8px;
+  }
+  .collapsible { display: none; }
+  .collapsible.open { display: block; }
+
+  /* ===== ローディング ===== */
+  #loading {
+    position: fixed;
+    inset: 0;
+    background: rgba(255,255,255,0.95);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    font-size: 14px;
+    color: #5a6c7d;
+  }
+  .spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid #e5e9ee;
+    border-top-color: #4a90e2;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    margin-right: 10px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ===== 設定エラー ===== */
+  .setup-error {
+    margin: 16px;
+    padding: 16px;
+    background: #fff3cd;
+    border: 1px solid #ffe69c;
+    border-radius: 8px;
+    color: #664d03;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+
+<div id="loading">
+  <div class="spinner"></div>
+  読み込み中...
+</div>
+
+<header>
+  <h1>
+    <span>🍱 仕入記録</span>
+    <span class="user" id="userName"></span>
+  </h1>
+</header>
+
+<main id="main" style="display:none">
+
+  <!-- 入力フォーム -->
+  <section class="card">
+    <div class="card-header">新規入力</div>
+    <div class="card-body">
+      <div class="field">
+        <label for="entryDate">日付</label>
+        <input type="date" id="entryDate">
+      </div>
+      <div class="field">
+        <label for="vendor">業者</label>
+        <select id="vendor">
+          <option value="">選択してください</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="amount">金額（円）</label>
+        <input type="number" id="amount" inputmode="numeric" placeholder="例: 12500">
+      </div>
+      <button class="btn btn-primary" id="saveBtn">保存</button>
+      <div class="msg" id="formMsg"></div>
+    </div>
+  </section>
+
+  <!-- 本日合計 -->
+  <div class="total-bar">
+    <span class="label" id="totalLabel">本日合計</span>
+    <span class="amount" id="totalAmount">¥0</span>
+  </div>
+
+  <!-- 入力済み一覧 -->
+  <section class="card">
+    <div class="card-header">
+      <span id="listTitle">本日の入力</span>
+    </div>
+    <div class="card-body">
+      <div id="entriesList"></div>
+    </div>
+  </section>
+
+  <!-- 業者マスタ管理 -->
+  <section class="card">
+    <div class="card-header">
+      <span>業者マスタ管理</span>
+      <button class="toggle-btn" id="vendorToggle">開く ▼</button>
+    </div>
+    <div class="card-body collapsible" id="vendorSection">
+      <div class="add-vendor-form">
+        <input type="text" id="newVendor" placeholder="新規業者名">
+        <button id="addVendorBtn">追加</button>
+      </div>
+      <div id="vendorListEl"></div>
+      <div class="msg" id="vendorMsg"></div>
+    </div>
+  </section>
+
+</main>
+
+<div id="setupError" class="setup-error" style="display:none"></div>
+
+<script>
+// ===================== 設定 =====================
+const CONFIG = {
+  // GAS Web App URL（デプロイ後に書き換える）
+  GAS_URL: 'YOUR_GAS_WEBAPP_URL_HERE',
+
+  // LIFF ID（kitchen-portal用、新規発行）
+  LIFF_ID: 'YOUR_LIFF_ID_HERE',
+
+  // LINE Login Channel ID（shift-app流用、Web版用）
+  LINE_LOGIN_CHANNEL_ID: '2009637457'
+};
+
+// ===================== 状態 =====================
+let state = {
+  user: null,        // { userId, name, role }
+  vendors: [],       // string[]
+  allVendors: [],    // [{name, active}]
+  date: '',
+  entries: [],
+  total: 0
+};
+
+// ===================== ユーティリティ =====================
+function $(id) { return document.getElementById(id); }
+function show(el) { el.style.display = ''; }
+function hide(el) { el.style.display = 'none'; }
+function fmtYen(n) { return '¥' + Number(n).toLocaleString(); }
+function todayStr() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+function fmtTime(ts) {
+  if (!ts) return '';
+  const d = new Date(ts);
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function showMsg(el, type, text) {
+  el.className = 'msg show ' + type;
+  el.textContent = text;
+  setTimeout(() => { el.classList.remove('show'); }, 3000);
+}
+
+function showSetupError(text) {
+  const el = $('setupError');
+  el.innerHTML = text;
+  show(el);
+  hide($('loading'));
+}
+
+// ===================== API呼び出し =====================
+async function api(action, payload = {}) {
+  if (CONFIG.GAS_URL.indexOf('YOUR_') === 0) {
+    throw new Error('GAS_URL が未設定です');
+  }
+  const res = await fetch(CONFIG.GAS_URL, {
+    method: 'POST',
+    // CORSプリフライトを避けるため text/plain にする（中身はJSON）
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ action, payload })
+  });
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const data = await res.json();
+  if (!data.success) throw new Error(data.error || '不明なエラー');
+  return data;
+}
+
+// ===================== 認証 =====================
+async function initAuth() {
+  // 設定チェック
+  if (CONFIG.LIFF_ID.indexOf('YOUR_') === 0) {
+    showSetupError(
+      '<strong>初期設定が必要です</strong><br>' +
+      'index.html の CONFIG.LIFF_ID と CONFIG.GAS_URL を設定してください。<br>' +
+      '詳細はリポジトリの README.md を参照。'
+    );
+    return null;
+  }
+
+  try {
+    await liff.init({ liffId: CONFIG.LIFF_ID });
+  } catch (err) {
+    console.error('LIFF init error:', err);
+    showSetupError('LIFF初期化エラー: ' + err.message);
+    return null;
+  }
+
+  if (!liff.isLoggedIn()) {
+    liff.login();
+    return null;
+  }
+
+  const profile = await liff.getProfile();
+  return {
+    userId: profile.userId,
+    displayName: profile.displayName
+  };
+}
+
+// ===================== レンダリング =====================
+function renderUser() {
+  const name = state.user ? (state.user.name || state.user.displayName || '') : '';
+  $('userName').textContent = name;
+}
+
+function renderVendorSelect() {
+  const sel = $('vendor');
+  const current = sel.value;
+  sel.innerHTML = '<option value="">選択してください</option>' +
+    state.vendors.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+  if (current && state.vendors.indexOf(current) !== -1) {
+    sel.value = current;
+  }
+}
+
+function renderEntries() {
+  const list = $('entriesList');
+  if (!state.entries.length) {
+    list.innerHTML = '<div class="entry-empty">まだ入力がありません</div>';
+    return;
+  }
+  list.innerHTML = state.entries.map(e => `
+    <div class="entry" data-ts="${e.timestamp}">
+      <div class="entry-info">
+        <div class="entry-vendor">${escapeHtml(e.vendor)}</div>
+        <div class="entry-meta">${fmtTime(e.timestamp)} · ${escapeHtml(e.user || '')}</div>
+      </div>
+      <div class="entry-amount">${fmtYen(e.amount)}</div>
+      <button class="btn btn-danger" data-action="delete" data-ts="${e.timestamp}">削除</button>
+    </div>
+  `).join('');
+}
+
+function renderTotal() {
+  $('totalAmount').textContent = fmtYen(state.total);
+  const isToday = state.date === todayStr();
+  $('totalLabel').textContent = isToday ? '本日合計' : `${state.date} 合計`;
+  $('listTitle').textContent = isToday ? '本日の入力' : `${state.date} の入力`;
+}
+
+function renderVendorList() {
+  const el = $('vendorListEl');
+  if (!state.allVendors.length) {
+    el.innerHTML = '<div class="entry-empty">業者が登録されていません</div>';
+    return;
+  }
+  el.innerHTML = state.allVendors.map(v => `
+    <div class="vendor-row ${v.active ? '' : 'inactive'}">
+      <div class="vendor-name">${escapeHtml(v.name)}${v.active ? '' : '（無効）'}</div>
+      ${v.active
+        ? `<button class="btn btn-danger" data-action="disable-vendor" data-name="${escapeHtml(v.name)}">無効化</button>`
+        : `<button class="btn btn-secondary btn-small" data-action="enable-vendor" data-name="${escapeHtml(v.name)}">再有効化</button>`}
+    </div>
+  `).join('');
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderAll() {
+  renderUser();
+  renderVendorSelect();
+  renderEntries();
+  renderTotal();
+  renderVendorList();
+}
+
+// ===================== 操作 =====================
+async function loadInitial() {
+  const data = await api('getInitialData', {
+    userId: state.user.userId,
+    date: $('entryDate').value || todayStr()
+  });
+  if (data.staff) {
+    state.user.name = data.staff.name;
+    state.user.role = data.staff.role;
+  }
+  state.vendors = data.vendors || [];
+  state.allVendors = data.allVendors || [];
+  state.date = data.date;
+  state.entries = data.entries || [];
+  state.total = data.total || 0;
+  renderAll();
+}
+
+async function reloadDaily() {
+  const data = await api('getDailyEntries', { date: $('entryDate').value });
+  state.date = data.date;
+  state.entries = data.entries || [];
+  state.total = data.total || 0;
+  renderTotal();
+  renderEntries();
+}
+
+async function handleSave() {
+  const date = $('entryDate').value;
+  const vendor = $('vendor').value;
+  const amount = $('amount').value;
+
+  if (!vendor) return showMsg($('formMsg'), 'error', '業者を選択してください');
+  if (!amount || Number(amount) <= 0) return showMsg($('formMsg'), 'error', '金額を入力してください');
+
+  const btn = $('saveBtn');
+  btn.disabled = true;
+  btn.textContent = '保存中...';
+  try {
+    const data = await api('savePurchase', {
+      date, vendor,
+      amount: Number(amount),
+      userId: state.user.userId,
+      userName: state.user.name || state.user.displayName || ''
+    });
+    state.entries = data.entries || [];
+    state.total = data.total || 0;
+    renderTotal();
+    renderEntries();
+    // 業者選択は保持、金額のみクリア（連続入力モード）
+    $('amount').value = '';
+    $('amount').focus();
+    showMsg($('formMsg'), 'success', `${vendor} ${fmtYen(amount)} を保存しました`);
+  } catch (err) {
+    showMsg($('formMsg'), 'error', err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '保存';
+  }
+}
+
+async function handleDelete(timestamp) {
+  if (!confirm('この入力を削除しますか？')) return;
+  try {
+    const data = await api('deletePurchase', {
+      timestamp: Number(timestamp),
+      date: $('entryDate').value
+    });
+    state.entries = data.entries || [];
+    state.total = data.total || 0;
+    renderTotal();
+    renderEntries();
+    showMsg($('formMsg'), 'success', '削除しました');
+  } catch (err) {
+    showMsg($('formMsg'), 'error', err.message);
+  }
+}
+
+async function handleAddVendor() {
+  const name = $('newVendor').value.trim();
+  if (!name) return;
+  try {
+    const data = await api('addVendor', { name });
+    state.vendors = data.vendors || [];
+    state.allVendors = data.allVendors || [];
+    $('newVendor').value = '';
+    renderVendorSelect();
+    renderVendorList();
+    showMsg($('vendorMsg'), 'success', data.message || '追加しました');
+  } catch (err) {
+    showMsg($('vendorMsg'), 'error', err.message);
+  }
+}
+
+async function handleDisableVendor(name) {
+  if (!confirm(`「${name}」を無効化しますか？\n（既存の入力データは残ります）`)) return;
+  try {
+    const data = await api('deleteVendor', { name });
+    state.vendors = data.vendors || [];
+    state.allVendors = data.allVendors || [];
+    renderVendorSelect();
+    renderVendorList();
+    showMsg($('vendorMsg'), 'success', '無効化しました');
+  } catch (err) {
+    showMsg($('vendorMsg'), 'error', err.message);
+  }
+}
+
+async function handleEnableVendor(name) {
+  try {
+    const data = await api('addVendor', { name });
+    state.vendors = data.vendors || [];
+    state.allVendors = data.allVendors || [];
+    renderVendorSelect();
+    renderVendorList();
+    showMsg($('vendorMsg'), 'success', '再有効化しました');
+  } catch (err) {
+    showMsg($('vendorMsg'), 'error', err.message);
+  }
+}
+
+// ===================== イベント設定 =====================
+function setupEvents() {
+  $('saveBtn').addEventListener('click', handleSave);
+
+  $('amount').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleSave();
+  });
+
+  $('entryDate').addEventListener('change', reloadDaily);
+
+  $('addVendorBtn').addEventListener('click', handleAddVendor);
+  $('newVendor').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleAddVendor();
+  });
+
+  // イベント委譲（削除ボタン等）
+  document.addEventListener('click', (e) => {
+    const target = e.target.closest('[data-action]');
+    if (!target) return;
+    const action = target.getAttribute('data-action');
+    if (action === 'delete') {
+      handleDelete(target.getAttribute('data-ts'));
+    } else if (action === 'disable-vendor') {
+      handleDisableVendor(target.getAttribute('data-name'));
+    } else if (action === 'enable-vendor') {
+      handleEnableVendor(target.getAttribute('data-name'));
+    }
+  });
+
+  // 業者マスタ折りたたみ
+  $('vendorToggle').addEventListener('click', () => {
+    const sec = $('vendorSection');
+    const btn = $('vendorToggle');
+    if (sec.classList.contains('open')) {
+      sec.classList.remove('open');
+      btn.textContent = '開く ▼';
+    } else {
+      sec.classList.add('open');
+      btn.textContent = '閉じる ▲';
+    }
+  });
+}
+
+// ===================== 初期化 =====================
+async function main() {
+  $('entryDate').value = todayStr();
+
+  const profile = await initAuth();
+  if (!profile) return;
+
+  state.user = {
+    userId: profile.userId,
+    displayName: profile.displayName,
+    name: '',
+    role: 'kitchen'
+  };
+
+  setupEvents();
+
+  try {
+    await loadInitial();
+    hide($('loading'));
+    show($('main'));
+  } catch (err) {
+    console.error(err);
+    showSetupError(
+      '<strong>データ読み込みエラー</strong><br>' +
+      err.message + '<br><br>' +
+      'GAS_URLが正しく設定されているか、GAS側の initializeSheets が実行済みかを確認してください。'
+    );
+  }
+}
+
+main();
+</script>
+
+</body>
+</html>
